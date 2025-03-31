@@ -1,0 +1,33 @@
+import os
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+load_dotenv()
+
+# Flask configuration
+DEBUG = os.getenv('FLASK_DEBUG', 'False') == '1'
+SECRET_KEY = os.getenv('SECRET_KEY', 'meow-meow-nigga')
+
+# Database configuration
+SQLALCHEMY_DATABASE_URI = os.getenv('DATABASE_URL', 'sqlite:///transactions.db')
+SQLALCHEMY_TRACK_MODIFICATIONS = False
+
+# WhatsApp API configuration
+WHATSAPP_TOKEN = os.getenv('WHATSAPP_TOKEN')
+WHATSAPP_PHONE_ID = os.getenv('WHATSAPP_PHONE_ID')
+WEBHOOK_VERIFY_TOKEN = os.getenv('WEBHOOK_VERIFY_TOKEN')
+
+# Flutterwave API configuration
+FLUTTERWAVE_PUBLIC_KEY = os.getenv('FLUTTERWAVE_PUBLIC_KEY')
+FLUTTERWAVE_SECRET_KEY = os.getenv('FLUTTERWAVE_SECRET_KEY')
+FLUTTERWAVE_REDIRECT_URL = os.getenv('FLUTTERWAVE_REDIRECT_URL')
+FLUTTERWAVE_API_URL = 'https://api.flutterwave.com/v3'
+
+# Payment settings
+FIXED_PAYMENT_AMOUNT = int(os.getenv('FIXED_PAYMENT_AMOUNT', 5000))
+CURRENCY = os.getenv('CURRENCY', 'NGN')
+APP_URL = os.getenv('APP_URL')
+
+# Payment description
+PAYMENT_DESCRIPTION = "FIRS Tax Payment"
+PAYMENT_TITLE = "FIRS WhatsApp Payment"
