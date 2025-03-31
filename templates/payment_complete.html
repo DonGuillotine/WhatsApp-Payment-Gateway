@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FIRS Payment Complete</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            text-align: center;
+        }
+        .container {
+            background-color: #f9f9f9;
+            border-radius: 8px;
+            padding: 30px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .success {
+            color: #28a745;
+        }
+        .failed {
+            color: #dc3545;
+        }
+        .icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        {% if status == 'successful' %}
+            <div class="icon success">✓</div>
+            <h1 class="success">Payment Successful!</h1>
+            <p>Your payment to FIRS has been completed successfully.</p>
+            <p>You can now close this window and return to WhatsApp.</p>
+        {% else %}
+            <div class="icon failed">✗</div>
+            <h1 class="failed">Payment Not Completed</h1>
+            <p>Your payment to FIRS was not completed successfully.</p>
+            <p>Please return to WhatsApp and try again.</p>
+        {% endif %}
+    </div>
+</body>
+</html>
