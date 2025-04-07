@@ -2,6 +2,7 @@ import datetime
 import requests
 import json
 import logging
+from datetime import datetime
 from config import WHATSAPP_TOKEN, WHATSAPP_PHONE_ID
 
 logger = logging.getLogger(__name__)
@@ -9,7 +10,7 @@ logger = logging.getLogger(__name__)
 class WhatsAppService:
     """Service to handle WhatsApp API interactions"""
     
-    BASE_URL = "https://graph.facebook.com/v17.0"
+    BASE_URL = "https://graph.facebook.com/v22.0"
     
     def __init__(self, token=None, phone_id=None):
         self.token = token or WHATSAPP_TOKEN
