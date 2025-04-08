@@ -246,22 +246,26 @@ def payment_callback():
             transaction = Transaction.query.filter_by(reference=tx_ref).first()
             
             if transaction:
+                # Only process if status is different (prevents duplicate notifications)
+                current_status = transaction.status
+                
                 # Verify transaction with Flutterwave to ensure it's legitimate
-                if transaction_id:
+                if transaction_id and status == 'successful' and current_status != 'successful':
                     verification = flutterwave_service.verify_transaction(transaction_id)
                     if verification['success']:
                         # Update transaction status
                         transaction.status = verification['status']
                         db.session.commit()
                         
-                        # Send confirmation on WhatsApp if successful
-                        if verification['status'] == 'successful':
+                        # Only send confirmation if status changed to successful
+                        if verification['status'] == 'successful' and current_status != 'successful':
                             whatsapp_service.send_payment_confirmation(
                                 recipient_phone=transaction.phone_number,
                                 reference=transaction.reference,
                                 amount=transaction.amount,
                                 currency=transaction.currency
                             )
+                            logger.info(f"Payment confirmation sent to {transaction.phone_number}")
                 
                 # Return a simple thank you page
                 return render_template('payment_complete.html', status=status)
