@@ -1,6 +1,7 @@
 import os
 import json
 import logging
+import re
 from datetime import datetime
 from flask import Flask, request, jsonify, render_template, redirect, url_for
 
@@ -12,8 +13,10 @@ from config import (
 
 # Import models and services
 from models.transaction import db, Transaction
+from models.session import UserSession
 from services.whatsapp import WhatsAppService
 from services.flutterwave import FlutterwaveService
+from services.firs_service import FIRSService
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, 
@@ -33,6 +36,7 @@ db.init_app(app)
 # Initialize services
 whatsapp_service = WhatsAppService()
 flutterwave_service = FlutterwaveService()
+firs_service = FIRSService()
 
 # Create database tables
 with app.app_context():
@@ -43,7 +47,7 @@ def index():
     """Home page route"""
     return jsonify({
         "status": "running",
-        "service": "FIRS WhatsApp Payment Gateway",
+        "service": "FIRS TaxAssist WhatsApp Service",
         "version": "1.0.0"
     })
 
@@ -94,25 +98,272 @@ def process_message(message, value):
     if message.get('type') == 'text':
         # Extract message details
         phone_number = value['contacts'][0]['wa_id']
-        message_body = message['text']['body'].strip().lower()
+        message_body = message['text']['body'].strip()
         
         logger.info(f"Received message from {phone_number}: {message_body}")
         
-        # Command handling
-        if message_body == '/pay':
-            handle_pay_command(phone_number)
-        elif message_body == '/status':
-            handle_status_command(phone_number)
-        elif message_body == '/help':
-            whatsapp_service.send_welcome_message(phone_number)
+        # Get or create user session
+        user_session = UserSession.get_or_create(phone_number)
+        
+        # Process based on current state
+        if user_session.current_state == 'MAIN_MENU' or message_body.lower() == 'menu':
+            # Handle main menu selection
+            process_main_menu(user_session, message_body)
+        
+        elif user_session.current_state == 'TIN_VERIFICATION':
+            # Handle TIN verification
+            process_tin_verification(user_session, message_body)
+        
+        elif user_session.current_state == 'FAQ_MENU':
+            # Handle FAQ category selection
+            process_faq_selection(user_session, message_body)
+        
+        elif user_session.current_state == 'PAYMENT':
+            # Handle payment process
+            process_payment(user_session, message_body)
+        
         else:
-            # Default response
-            whatsapp_service.send_message(phone_number, 
-                "I understand only specific commands. Please type /help to see available options.")
+            # Default: reset to main menu
+            whatsapp_service.send_message(
+                phone_number,
+                "I'm not sure how to process that request. Let me show you the main menu."
+            )
+            whatsapp_service.send_welcome_message(phone_number)
+            user_session.update_state('MAIN_MENU')
 
-def handle_pay_command(phone_number):
-    """Handle the /pay command from WhatsApp"""
-    try:
+def process_main_menu(session, message):
+    """Process main menu selection"""
+    phone_number = session.phone_number
+    
+    # Convert to uppercase for case-insensitive comparison
+    option = message.upper()
+    
+    if len(option) == 1 and option in "ABCDEFGHIKLMNOPQRSTUVWXYZ":
+        if option == 'A':
+            # Request TIN
+            whatsapp_service.send_message(
+                phone_number,
+                "To request a Tax Identification Number (TIN), please provide the following information:\n\n"
+                "1. Full Name\n"
+                "2. Business Name (if applicable)\n"
+                "3. Address\n"
+                "4. Phone Number\n"
+                "5. Email Address\n\n"
+                "Type 'MENU' at any time to return to the main menu."
+            )
+            session.update_state('REQUEST_TIN')
+            
+        elif option == 'B':
+            # TIN Verification
+            whatsapp_service.send_message(
+                phone_number,
+                "Please input your Tax Identification Number (TIN) for verification."
+            )
+            session.update_state('TIN_VERIFICATION')
+            
+        elif option == 'C':
+            # Enable e-Invoicing
+            whatsapp_service.send_message(
+                phone_number,
+                "To enable e-Invoicing, you need to:\n\n"
+                "1. Have an active TIN\n"
+                "2. Register on the TaxPro Max portal\n"
+                "3. Apply for e-Invoicing access\n\n"
+                "Would you like to proceed with e-Invoicing registration? (Yes/No)"
+            )
+            session.update_state('E_INVOICING')
+            
+        elif option == 'D':
+            # Stamp Duty
+            whatsapp_service.send_message(
+                phone_number,
+                "For Stamp Duty services, please select an option:\n\n"
+                "1. What is Stamp Duty?\n"
+                "2. How to Pay Stamp Duty\n"
+                "3. Verify Stamp Duty Payment\n"
+                "4. Request Stamp Duty Certificate\n\n"
+                "Reply with a number (1-4)."
+            )
+            session.update_state('STAMP_DUTY')
+            
+        elif option == 'E':
+            # File Your Taxes
+            whatsapp_service.send_message(
+                phone_number,
+                "To file your taxes, please use our TaxPro Max portal at https://taxpromax.firs.gov.ng\n\n"
+                "Would you like information on how to file specific types of taxes? (Yes/No)"
+            )
+            session.update_state('FILE_TAXES')
+            
+        elif option == 'F':
+            # Verify Receipt
+            whatsapp_service.send_message(
+                phone_number,
+                "Please provide your payment receipt number to verify."
+            )
+            session.update_state('VERIFY_RECEIPT')
+            
+        elif option == 'G':
+            # TaxPro Max
+            whatsapp_service.send_message(
+                phone_number,
+                "TaxPro Max is FIRS's integrated tax administration solution.\n\n"
+                "Please select an option:\n"
+                "1. How to Register on TaxPro Max\n"
+                "2. Troubleshoot Login Issues\n"
+                "3. Reset Password\n"
+                "4. Learn TaxPro Max Features\n\n"
+                "Reply with a number (1-4)."
+            )
+            session.update_state('TAXPRO_MAX')
+            
+        elif option == 'H':
+            # Make Payment
+            whatsapp_service.send_message(
+                phone_number,
+                "You've selected to make a payment to FIRS.\n\n"
+                "For this MVP, we'll process a fixed payment amount of ₦" + 
+                str(FIXED_PAYMENT_AMOUNT) + ".\n\n"
+                "Type 'PROCEED' to continue with the payment or 'MENU' to return to the main menu."
+            )
+            session.update_state('PAYMENT')
+            
+        elif option == 'I':
+            # Check Payment Status
+            whatsapp_service.send_message(
+                phone_number,
+                "Please provide your payment reference number to check status."
+            )
+            session.update_state('PAYMENT_STATUS')
+            
+        elif option == 'K':
+            # Contact Us
+            whatsapp_service.send_message(
+                phone_number,
+                "*FIRS Contact Information*\n\n"
+                "📞 *Phone*: 0700-CALL-FIRS (0700-2255-3477)\n"
+                "📧 *Email*: enquiries@firs.gov.ng\n"
+                "🌐 *Website*: www.firs.gov.ng\n\n"
+                "*Head Office*:\n"
+                "Revenue House, Plot 522, Sokode Crescent,\n"
+                "Zone 5, Wuse, Abuja, Nigeria.\n\n"
+                "You can also reach us on social media:\n"
+                "Twitter: @firsNigeria\n"
+                "Facebook: @firsNigeria"
+            )
+            # Send user back to main menu
+            whatsapp_service.send_message(
+                phone_number,
+                "Type 'MENU' to return to the main menu."
+            )
+            session.update_state('MAIN_MENU')
+            
+        elif option == 'L':
+            # FAQs
+            whatsapp_service.send_faqs_menu(phone_number)
+            session.update_state('FAQ_MENU')
+            
+        else:
+            # Invalid option
+            whatsapp_service.send_message(
+                phone_number,
+                "Sorry, that's not a valid option. Please select a letter from A to L."
+            )
+            whatsapp_service.send_welcome_message(phone_number)
+    else:
+        # Not a single letter
+        whatsapp_service.send_message(
+            phone_number,
+            "Please reply with just a single letter (A-L) to select an option."
+        )
+        whatsapp_service.send_welcome_message(phone_number)
+
+def process_tin_verification(session, message):
+    """Process TIN verification requests"""
+    phone_number = session.phone_number
+    tin = message.strip()
+    
+    # Check if user wants to return to main menu
+    if tin.lower() == 'menu':
+        whatsapp_service.send_welcome_message(phone_number)
+        session.update_state('MAIN_MENU')
+        return
+    
+    # Verify TIN format and existence
+    verification_result = firs_service.verify_tin(tin)
+    
+    if not verification_result['valid']:
+        # Invalid TIN format
+        whatsapp_service.send_message(
+            phone_number,
+            verification_result['message'] + "\n\nPlease try again or type 'MENU' to return to the main menu."
+        )
+    elif verification_result['exists']:
+        # TIN exists, show details
+        details = verification_result['details']
+        response = (
+            f"✅ *TIN Verification Successful*\n\n"
+            f"*TIN*: {tin}\n"
+            f"*Name*: {details['name']}\n"
+            f"*Status*: {details['status']}\n"
+            f"*Address*: {details['address']}\n"
+            f"*Registration Date*: {details['registration_date']}\n\n"
+            f"Type 'MENU' to return to the main menu."
+        )
+        whatsapp_service.send_message(phone_number, response)
+    else:
+        # TIN is valid format but not found
+        whatsapp_service.send_message(
+            phone_number,
+            "Please hold on whilst we verify... \n\n"
+            "We couldn't find this TIN in our records. Please check the number and try again, "
+            "or contact our support team for assistance.\n\n"
+            "Type 'MENU' to return to the main menu."
+        )
+
+def process_faq_selection(session, message):
+    """Process FAQ category selection"""
+    phone_number = session.phone_number
+    selection = message.strip()
+    
+    # Check if user wants to return to main menu
+    if selection.lower() == 'menu':
+        whatsapp_service.send_welcome_message(phone_number)
+        session.update_state('MAIN_MENU')
+        return
+        
+    # Validate selection (1-6)
+    if selection in ['1', '2', '3', '4', '5', '6']:
+        # Get FAQ for selected category
+        faq = firs_service.get_faq_answer(selection)
+        
+        # Send FAQ content
+        whatsapp_service.send_message(
+            phone_number,
+            f"*{faq['title']}*\n\n{faq['content']}\n\n"
+            f"Type 'MENU' to return to the main menu or any number (1-6) to view another FAQ category."
+        )
+    else:
+        # Invalid selection
+        whatsapp_service.send_message(
+            phone_number,
+            "Please select a valid FAQ category by replying with a number from 1 to 6, "
+            "or type 'MENU' to return to the main menu."
+        )
+        whatsapp_service.send_faqs_menu(phone_number)
+
+def process_payment(session, message):
+    """Process payment requests"""
+    phone_number = session.phone_number
+    response = message.strip().upper()
+    
+    # Check if user wants to return to main menu
+    if response == 'MENU':
+        whatsapp_service.send_welcome_message(phone_number)
+        session.update_state('MAIN_MENU')
+        return
+        
+    if response == 'PROCEED':
         # Generate transaction reference
         tx_ref = flutterwave_service.generate_reference()
         
@@ -152,83 +403,32 @@ def handle_pay_command(phone_number):
                 reference=tx_ref
             )
             
+            # Add follow-up message
+            whatsapp_service.send_message(
+                phone_number,
+                "After completing the payment, you can check its status by selecting 'I. Check Payment Status' "
+                "from the main menu.\n\n"
+                "Type 'MENU' to return to the main menu."
+            )
+            
             logger.info(f"Payment link sent to {phone_number}")
+            session.update_state('MAIN_MENU')
         else:
             # Send error message
             whatsapp_service.send_message(
                 phone_number,
-                "Sorry, we couldn't create a payment link at this time. Please try again later."
+                "Sorry, we couldn't create a payment link at this time. Please try again later.\n\n"
+                "Type 'MENU' to return to the main menu."
             )
             transaction.status = 'FAILED'
             db.session.commit()
             
             logger.error(f"Failed to create payment link: {payment_result.get('error')}")
-    
-    except Exception as e:
-        logger.error(f"Error handling pay command: {e}")
+    else:
+        # Invalid response
         whatsapp_service.send_message(
             phone_number,
-            "Sorry, an error occurred while processing your payment request. Please try again later."
-        )
-
-def handle_status_command(phone_number):
-    """Handle the /status command from WhatsApp"""
-    try:
-        # Get the latest transaction for this user
-        transaction = Transaction.query.filter_by(phone_number=phone_number).order_by(Transaction.created_at.desc()).first()
-        
-        if not transaction:
-            whatsapp_service.send_message(
-                phone_number,
-                "You don't have any payment records yet. Use /pay to make a payment."
-            )
-            return
-        
-        # Check transaction status
-        if transaction.status == 'PENDING':
-            # Verify with Flutterwave if we have a transaction ID
-            if transaction.flw_ref:
-                verification = flutterwave_service.verify_transaction(transaction.flw_ref)
-                if verification['success']:
-                    # Update transaction status
-                    transaction.status = verification['status']
-                    db.session.commit()
-                    
-                    # If successful payment, send confirmation
-                    if verification['status'] == 'successful':
-                        whatsapp_service.send_payment_confirmation(
-                            recipient_phone=phone_number,
-                            reference=transaction.reference,
-                            amount=transaction.amount,
-                            currency=transaction.currency
-                        )
-                        return
-            
-            # If still pending or verification failed
-            whatsapp_service.send_message(
-                phone_number,
-                f"Your payment (Reference: {transaction.reference}) is still pending. You can complete it using the payment link sent earlier."
-            )
-            
-        elif transaction.status == 'successful':
-            # Send success message
-            whatsapp_service.send_message(
-                phone_number,
-                f"Your payment (Reference: {transaction.reference}) of {transaction.amount} {transaction.currency} was successful. Thank you!"
-            )
-            
-        else:
-            # Other status (failed, cancelled, etc.)
-            whatsapp_service.send_message(
-                phone_number,
-                f"Your payment (Reference: {transaction.reference}) status is: {transaction.status}. Please use /pay to try again."
-            )
-    
-    except Exception as e:
-        logger.error(f"Error handling status command: {e}")
-        whatsapp_service.send_message(
-            phone_number,
-            "Sorry, an error occurred while checking your payment status. Please try again later."
+            "Please type 'PROCEED' to continue with the payment or 'MENU' to return to the main menu."
         )
 
 @app.route('/payment/callback', methods=['GET'])
@@ -246,26 +446,22 @@ def payment_callback():
             transaction = Transaction.query.filter_by(reference=tx_ref).first()
             
             if transaction:
-                # Only process if status is different (prevents duplicate notifications)
-                current_status = transaction.status
-                
                 # Verify transaction with Flutterwave to ensure it's legitimate
-                if transaction_id and status == 'successful' and current_status != 'successful':
+                if transaction_id:
                     verification = flutterwave_service.verify_transaction(transaction_id)
                     if verification['success']:
                         # Update transaction status
                         transaction.status = verification['status']
                         db.session.commit()
                         
-                        # Only send confirmation if status changed to successful
-                        if verification['status'] == 'successful' and current_status != 'successful':
+                        # Send confirmation on WhatsApp if successful
+                        if verification['status'] == 'successful':
                             whatsapp_service.send_payment_confirmation(
                                 recipient_phone=transaction.phone_number,
                                 reference=transaction.reference,
                                 amount=transaction.amount,
                                 currency=transaction.currency
                             )
-                            logger.info(f"Payment confirmation sent to {transaction.phone_number}")
                 
                 # Return a simple thank you page
                 return render_template('payment_complete.html', status=status)
