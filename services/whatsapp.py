@@ -1,4 +1,3 @@
-import datetime
 import requests
 import json
 import logging
@@ -44,6 +43,28 @@ class WhatsAppService:
             logger.error(f"Failed to send WhatsApp message: {e}")
             return None
 
+    def send_welcome_message(self, recipient_phone):
+        """Send the welcome message with menu options"""
+        message = (
+            "Hi Welcome to FIRS TaxAssist.\n\n"
+            "The official customer service chatbot for the Federal Inland Revenue Service "
+            "dedicated to assisting you with your all your tax needs and queries.\n\n"
+            "How can I assist you today?\n\n"
+            "A. Request TIN (Tax Identification Number)\n"
+            "B. TIN Verification\n"
+            "C. Enable e-Invoicing\n"
+            "D. Stamp Duty\n"
+            "E. File Your Taxes\n"
+            "F. Verify Receipt\n"
+            "G. TaxPro Max\n"
+            "H. Make Payment\n"
+            "I. Check Payment Status\n"
+            "K. Contact Us\n"
+            "L. FAQS"
+        )
+        
+        return self.send_message(recipient_phone, message)
+    
     def send_payment_link(self, recipient_phone, payment_link, amount, currency, reference):
         """Send a payment link with details to a WhatsApp user"""
         message = (
@@ -69,16 +90,19 @@ class WhatsAppService:
         )
         
         return self.send_message(recipient_phone, message)
-    
-    def send_welcome_message(self, recipient_phone):
-        """Send a welcome message with instructions"""
+
+    def send_faqs_menu(self, recipient_phone):
+        """Send the FAQs menu"""
         message = (
-            f"👋 *Welcome to FIRS WhatsApp Payment Service*\n\n"
-            f"You can use the following commands:\n\n"
-            f"*/pay* - Make a payment\n"
-            f"*/status* - Check your last payment status\n"
-            f"*/help* - Get help and information\n\n"
-            f"Thank you for using our service."
+            "*FIRS Frequently Asked Questions*\n\n"
+            "Please select a category:\n\n"
+            "1. General Tax\n"
+            "2. Administration\n"
+            "3. Personal Income Tax\n"
+            "4. Withholding Tax (WHT)\n"
+            "5. Value Added Tax\n"
+            "6. Tax Audit Process\n\n"
+            "Reply with a number (1-6) to view FAQs in that category."
         )
         
         return self.send_message(recipient_phone, message)
