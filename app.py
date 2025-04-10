@@ -271,12 +271,19 @@ def process_main_menu(session, message):
             )
             whatsapp_service.send_welcome_message(phone_number)
     else:
-        # Not a single letter
-        whatsapp_service.send_message(
-            phone_number,
-            "Please reply with just a single letter (A-L) to select an option."
-        )
-        whatsapp_service.send_welcome_message(phone_number)
+        # Check if the message looks like a greeting (likely first interaction)
+        greeting_patterns = ['hi', 'hello', 'hey', 'good', 'morning', 'afternoon', 'evening', 'howdy']
+        
+        if any(greeting.lower() in message.lower() for greeting in greeting_patterns):
+            # If it looks like a greeting, just send the welcome message
+            whatsapp_service.send_welcome_message(phone_number)
+        else:
+            # Not a greeting and not a single letter - provide guidance
+            whatsapp_service.send_message(
+                phone_number,
+                "Please reply with just a single letter (A-L) to select an option."
+            )
+            whatsapp_service.send_welcome_message(phone_number)
 
 def process_tin_verification(session, message):
     """Process TIN verification requests"""
