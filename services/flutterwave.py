@@ -38,7 +38,6 @@ class FlutterwaveService:
             "Content-Type": "application/json"
         }
         
-        # Clean the phone number (remove '+' if present)
         phone = customer_phone.replace('+', '')
         
         data = {
@@ -52,9 +51,9 @@ class FlutterwaveService:
                 "consumer_id": phone
             },
             "customer": {
-                "email": f"{phone}@whatsapp.firs.example",  # Generate email from phone
+                "email": f"{phone}@whatsapp.firs.example",
                 "phonenumber": phone,
-                "name": f"WhatsApp User {phone[-4:]}"  # Use last 4 digits for name
+                "name": f"WhatsApp User {phone[-4:]}"
             },
             "customizations": {
                 "title": PAYMENT_TITLE,
