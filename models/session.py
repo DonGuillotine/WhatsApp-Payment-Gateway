@@ -5,8 +5,8 @@ from models.transaction import db
 class UserSession(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     phone_number = db.Column(db.String(20), unique=True, nullable=False)
-    current_state = db.Column(db.String(20), default='MAIN_MENU')  # Current conversation state
-    context = db.Column(db.JSON, nullable=True)  # Store additional context data
+    current_state = db.Column(db.String(20), default='MAIN_MENU')
+    context = db.Column(db.JSON, nullable=True)
     last_interaction = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
