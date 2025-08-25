@@ -8,7 +8,6 @@ class FIRSService:
     """Service to handle FIRS-specific business logic"""
     
     def __init__(self):
-        # Simple in-memory TIN database for MVP
         self.sample_tins = {
             "1234567890": {
                 "name": "John Doe",
@@ -36,7 +35,6 @@ class FIRSService:
                 "message": "This is not a valid TIN. TIN should be a 10-digit number."
             }
         
-        # Check if TIN exists in our sample database
         if tin in self.sample_tins:
             return {
                 "valid": True,
@@ -53,7 +51,7 @@ class FIRSService:
     def get_faq_answer(self, category, question=None):
         """Get FAQ answers by category"""
         faqs = {
-            "1": {  # General Tax
+            "1": {
                 "title": "General Tax FAQs",
                 "content": (
                     "*What is a TIN?*\n"
@@ -66,7 +64,7 @@ class FIRSService:
                     "You can register for a TIN through the FIRS TaxPro Max portal or visit the nearest FIRS office."
                 )
             },
-            "2": {  # Administration
+            "2": {
                 "title": "Administration FAQs",
                 "content": (
                     "*What is the tax year in Nigeria?*\n"
@@ -78,7 +76,7 @@ class FIRSService:
                     "Late filing may result in penalties and interest charges on unpaid taxes."
                 )
             },
-            "3": {  # Personal Income Tax
+            "3": {
                 "title": "Personal Income Tax FAQs",
                 "content": (
                     "*What is Personal Income Tax?*\n"
@@ -91,7 +89,7 @@ class FIRSService:
                     "pension contributions, and national housing fund contributions."
                 )
             },
-            "4": {  # Withholding Tax
+            "4": {
                 "title": "Withholding Tax FAQs",
                 "content": (
                     "*What is Withholding Tax?*\n"
@@ -103,7 +101,7 @@ class FIRSService:
                     "WHT should be remitted to the FIRS within 21 days of deduction."
                 )
             },
-            "5": {  # Value Added Tax
+            "5": {
                 "title": "Value Added Tax FAQs",
                 "content": (
                     "*What is VAT?*\n"
@@ -116,7 +114,7 @@ class FIRSService:
                     "financial services are exempt from VAT."
                 )
             },
-            "6": {  # Tax Audit Process
+            "6": {
                 "title": "Tax Audit Process FAQs",
                 "content": (
                     "*What is a tax audit?*\n"
