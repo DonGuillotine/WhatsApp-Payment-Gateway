@@ -3,36 +3,109 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FIRS Payment Error</title>
+    <title>Payment Error | WhatsApp Gateway</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
     <style>
         body {
-            font-family: Arial, sans-serif;
-            line-height: 1.6;
-            color: #333;
-            max-width: 600px;
-            margin: 0 auto;
-            padding: 20px;
-            text-align: center;
+            font-family: 'Inter', Arial, sans-serif;
+            background: linear-gradient(135deg, #f7fafc 0%, #eef2f7 100%);
+            color: #222;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
         .container {
-            background-color: #f9f9f9;
-            border-radius: 8px;
-            padding: 30px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            background-color: #fff;
+            border-radius: 16px;
+            padding: 48px 32px 32px 32px;
+            box-shadow: 0 8px 32px rgba(44, 62, 80, 0.15);
+            max-width: 380px;
+            width: 100%;
+            text-align: center;
+            position: relative;
+            transition: box-shadow 0.2s;
+        }
+        .container:hover {
+            box-shadow: 0 12px 48px rgba(44, 62, 80, 0.20);
         }
         .icon {
-            font-size: 64px;
-            margin-bottom: 20px;
+            width: 68px;
+            height: 68px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 24px auto;
+            background-color: #ffe6e6;
+            border-radius: 50%;
+            box-shadow: 0 2px 8px rgba(220, 53, 69, 0.10);
+        }
+        .icon svg {
+            width: 40px;
+            height: 40px;
             color: #dc3545;
+        }
+        h1 {
+            font-size: 1.6rem;
+            font-weight: 600;
+            color: #dc3545;
+            margin-bottom: 16px;
+            line-height: 1.2;
+        }
+        p {
+            font-size: 1.04rem;
+            margin-bottom: 16px;
+            color: #444;
+        }
+        .actions {
+            margin-top: 24px;
+        }
+        .btn {
+            display: inline-block;
+            background: linear-gradient(90deg, #dc3545 40%, #c82333 100%);
+            color: #fff;
+            font-weight: 600;
+            border: none;
+            border-radius: 6px;
+            padding: 10px 28px;
+            font-size: 1rem;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background 0.2s, box-shadow 0.2s;
+            box-shadow: 0 2px 8px rgba(220, 53, 69, 0.08);
+        }
+        .btn:hover {
+            background: linear-gradient(90deg, #c82333 20%, #dc3545 80%);
+            box-shadow: 0 4px 16px rgba(220, 53, 69, 0.12);
+        }
+        .help-text {
+            font-size: 0.95rem;
+            color: #6c757d;
+            margin-top: 12px;
         }
     </style>
 </head>
 <body>
     <div class="container">
-        <div class="icon">!</div>
-        <h1>Payment Processing Error</h1>
-        <p>We encountered an error while processing your payment.</p>
-        <p>Please return to WhatsApp and check your payment status by typing '/status'.</p>
+        <div class="icon">
+            <svg viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="12" r="10" stroke="#dc3545" stroke-width="2" fill="none"/>
+                <rect x="11" y="7" width="2" height="6" rx="1" fill="#dc3545"/>
+                <rect x="11" y="15" width="2" height="2" rx="1" fill="#dc3545"/>
+            </svg>
+        </div>
+        <h1>Payment Failed</h1>
+        <p>Unfortunately, we couldn’t process your payment at this time.</p>
+        <p>Please return to WhatsApp and check your payment status by typing <strong><code>/status</code></strong>.</p>
+        <div class="actions">
+            <a class="btn" href="https://wa.me/" target="_blank">Return to WhatsApp</a>
+        </div>
+        <div class="help-text">
+            Need help? <a href="mailto:support@example.com" style="color:#dc3545;text-decoration:underline;">Contact support</a>
+        </div>
     </div>
 </body>
 </html>
