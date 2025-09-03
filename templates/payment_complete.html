@@ -4,46 +4,105 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FIRS Payment Complete</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
     <style>
         body {
-            font-family: Arial, sans-serif;
-            line-height: 1.6;
-            color: #333;
-            max-width: 600px;
-            margin: 0 auto;
-            padding: 20px;
-            text-align: center;
+            font-family: 'Inter', Arial, sans-serif;
+            background: linear-gradient(135deg, #e2eafc 0%, #fff 100%);
+            color: #212529;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
         .container {
-            background-color: #f9f9f9;
-            border-radius: 8px;
-            padding: 30px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            background: #fff;
+            border-radius: 14px;
+            box-shadow: 0 6px 32px rgba(44, 62, 80, 0.13);
+            padding: 36px 32px 30px 32px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+            transition: box-shadow 0.3s;
         }
-        .success {
-            color: #28a745;
-        }
-        .failed {
-            color: #dc3545;
+        .container:hover {
+            box-shadow: 0 12px 40px rgba(44, 62, 80, 0.16);
         }
         .icon {
-            font-size: 64px;
-            margin-bottom: 20px;
+            font-size: 72px;
+            margin-bottom: 18px;
+            display: inline-block;
+            animation: pop 0.6s cubic-bezier(.17,.67,.83,.67);
+        }
+        @keyframes pop {
+            0% { transform: scale(0.2); opacity: 0; }
+            80% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(1); }
+        }
+        .success {
+            color: #36c47c;
+        }
+        .failed {
+            color: #e74c3c;
+        }
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        p {
+            font-size: 1.08rem;
+            margin-bottom: 12px;
+        }
+        .details {
+            margin: 18px 0 0 0;
+            font-size: 0.98rem;
+            color: #6c757d;
+        }
+        .btn {
+            display: inline-block;
+            margin-top: 18px;
+            padding: 10px 24px;
+            border-radius: 6px;
+            background: #36c47c;
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            text-decoration: none;
+            box-shadow: 0 2px 8px rgba(44, 62, 80, 0.07);
+            transition: background 0.2s;
+        }
+        .btn:hover {
+            background: #2da16a;
+        }
+        .btn-failed {
+            background: #e74c3c;
+        }
+        .btn-failed:hover {
+            background: #c0392b;
         }
     </style>
 </head>
 <body>
     <div class="container">
         {% if status == 'successful' %}
-            <div class="icon success">✓</div>
+            <div class="icon success" aria-label="Success">✓</div>
             <h1 class="success">Payment Successful!</h1>
-            <p>Your payment to FIRS has been completed successfully.</p>
-            <p>You can now close this window and return to WhatsApp.</p>
+            <p>Your payment to <span style="font-weight:600;">FIRS</span> has been processed.</p>
+            <p class="details">Thank you for your transaction.<br>
+            You can now safely close this window and return to WhatsApp.</p>
+            <a href="https://wa.me/" class="btn" aria-label="Return to WhatsApp">Return to WhatsApp</a>
         {% else %}
-            <div class="icon failed">✗</div>
+            <div class="icon failed" aria-label="Failed">✗</div>
             <h1 class="failed">Payment Not Completed</h1>
-            <p>Your payment to FIRS was not completed successfully.</p>
-            <p>Please return to WhatsApp and try again.</p>
+            <p>Your payment to <span style="font-weight:600;">FIRS</span> could not be processed.</p>
+            <p class="details">Please check your payment details and try again.<br>
+            If you need help, contact support.</p>
+            <a href="https://wa.me/" class="btn btn-failed" aria-label="Try Again in WhatsApp">Try Again in WhatsApp</a>
         {% endif %}
     </div>
 </body>
