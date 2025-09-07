@@ -29,7 +29,7 @@ A robust payment gateway integration for WhatsApp, enabling users to send, recei
 
 ## Overview
 
-**WhatsApp Payment Gateway** allows seamless financial transactions within WhatsApp conversations. It is designed for businesses and individuals who want to automate payments, invoices, and receipts in a secure, easy-to-use manner.
+**WhatsApp Payment Gateway** allows smooth financial transactions within WhatsApp conversations. It is designed for businesses and individuals who want to automate payments, invoices, and receipts in a secure, easy-to-use manner.
 
 ## Features
 
