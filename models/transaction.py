@@ -5,6 +5,13 @@ from datetime import datetime
 db = SQLAlchemy()
 
 class Transaction(db.Model):
+    __tablename__ = 'transaction'
+    __table_args__ = (
+        db.Index('ix_transaction_reference', 'reference'),
+        db.Index('ix_transaction_phone_number', 'phone_number'),
+        db.Index('ix_transaction_status', 'status'),
+    )
+
     id = db.Column(db.Integer, primary_key=True)
     phone_number = db.Column(db.String(20), nullable=False)
     amount = db.Column(db.Float, nullable=False)
