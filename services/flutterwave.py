@@ -63,7 +63,7 @@ class FlutterwaveService:
         }
         
         try:
-            response = requests.post(url, headers=headers, json=data)
+            response = requests.post(url, headers=headers, json=data, timeout=15)
             response.raise_for_status()
             result = response.json()
             
@@ -75,17 +75,43 @@ class FlutterwaveService:
                     'flw_ref': result.get('data', {}).get('flw_ref')
                 }
             else:
-                logger.error(f"Payment link creation failed: {result}")
+                logger.error(
+                    f"Payment link creation failed: {result}. Request data: {json.dumps(data)}"
+                )
                 return {
                     'success': False,
-                    'error': result.get('message', 'Failed to create payment link')
+                    'error': result.get('message', 'Failed to create payment link'),
+                    'details': result
                 }
                 
-        except requests.RequestException as e:
-            logger.error(f"Error creating payment link: {e}")
+        except requests.Timeout as e:
+            logger.error(f"Timeout creating payment link: {e}. Request data: {json.dumps(data)}")
             return {
                 'success': False,
-                'error': str(e)
+                'error': "Request timed out while creating payment link."
+            }
+        except requests.ConnectionError as e:
+            logger.error(f"Connection error creating payment link: {e}. Request data: {json.dumps(data)}")
+            return {
+                'success': False,
+                'error': "Connection error occurred while creating payment link."
+            }
+        except requests.RequestException as e:
+            logger.error(f"Error creating payment link: {e}. Request data: {json.dumps(data)}")
+            try:
+                error_response = response.json()
+            except Exception:
+                error_response = {}
+            return {
+                'success': False,
+                'error': str(e),
+                'details': error_response
+            }
+        except Exception as e:
+            logger.exception(f"Unexpected error creating payment link: {e}. Request data: {json.dumps(data)}")
+            return {
+                'success': False,
+                'error': "An unexpected error occurred while creating payment link."
             }
     
     def verify_transaction(self, transaction_id):
@@ -98,7 +124,7 @@ class FlutterwaveService:
         }
         
         try:
-            response = requests.get(url, headers=headers)
+            response = requests.get(url, headers=headers, timeout=15)
             response.raise_for_status()
             result = response.json()
             
@@ -113,15 +139,41 @@ class FlutterwaveService:
                     'flw_ref': transaction_data.get('flw_ref')
                 }
             else:
-                logger.error(f"Transaction verification failed: {result}")
+                logger.error(
+                    f"Transaction verification failed: {result}. Transaction ID: {transaction_id}"
+                )
                 return {
                     'success': False,
-                    'error': result.get('message', 'Failed to verify transaction')
+                    'error': result.get('message', 'Failed to verify transaction'),
+                    'details': result
                 }
                 
-        except requests.RequestException as e:
-            logger.error(f"Error verifying transaction: {e}")
+        except requests.Timeout as e:
+            logger.error(f"Timeout verifying transaction: {e}. Transaction ID: {transaction_id}")
             return {
                 'success': False,
-                'error': str(e)
+                'error': "Request timed out while verifying transaction."
+            }
+        except requests.ConnectionError as e:
+            logger.error(f"Connection error verifying transaction: {e}. Transaction ID: {transaction_id}")
+            return {
+                'success': False,
+                'error': "Connection error occurred while verifying transaction."
+            }
+        except requests.RequestException as e:
+            logger.error(f"Error verifying transaction: {e}. Transaction ID: {transaction_id}")
+            try:
+                error_response = response.json()
+            except Exception:
+                error_response = {}
+            return {
+                'success': False,
+                'error': str(e),
+                'details': error_response
+            }
+        except Exception as e:
+            logger.exception(f"Unexpected error verifying transaction: {e}. Transaction ID: {transaction_id}")
+            return {
+                'success': False,
+                'error': "An unexpected error occurred while verifying transaction."
             }
