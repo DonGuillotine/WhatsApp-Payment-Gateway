@@ -81,7 +81,7 @@ class WhatsAppService:
     def send_payment_confirmation(self, recipient_phone, reference, amount, currency):
         """Send a payment confirmation message"""
         message = (
-            f"✅ *Payment Confirmed*\n\n"
+            f"✅ *Your Payment is Confirmed*\n\n"
             f"Thank you for your payment to FIRS.\n\n"
             f"Amount: {amount} {currency}\n"
             f"Reference: {reference}\n"
