@@ -5,7 +5,6 @@ import re
 from datetime import datetime
 from flask import Flask, request, jsonify, render_template, redirect, url_for
 
-# Import configuration
 from config import (
     DEBUG, SECRET_KEY, SQLALCHEMY_DATABASE_URI, SQLALCHEMY_TRACK_MODIFICATIONS,
     WEBHOOK_VERIFY_TOKEN, FIXED_PAYMENT_AMOUNT, CURRENCY
