@@ -171,7 +171,7 @@ This project is licensed under the MIT License. See [`LICENSE`](LICENSE) for mor
 
 - **Author:** [DonGuillotine](https://github.com/DonGuillotine)
 - **Issues:** [GitHub Issues](https://github.com/DonGuillotine/WhatsApp-Payment-Gateway/issues)
-- **Email:** your.email@example.com
+- **Email:** infect3dlab@gmail.com
 
 ---
 
