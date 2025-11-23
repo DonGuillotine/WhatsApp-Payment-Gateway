@@ -172,7 +172,3 @@ This project is licensed under the MIT License. See [`LICENSE`](LICENSE) for mor
 - **Author:** [DonGuillotine](https://github.com/DonGuillotine)
 - **Issues:** [GitHub Issues](https://github.com/DonGuillotine/WhatsApp-Payment-Gateway/issues)
 - **Email:** infect3dlab@gmail.com
-
----
-
-> _Empowering seamless payments through WhatsApp._
