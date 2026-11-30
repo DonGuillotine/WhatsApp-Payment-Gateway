@@ -1,13 +1,15 @@
 import os
+import hmac
 import json
 import logging
 import re
 from datetime import datetime
+from decimal import Decimal, InvalidOperation
 from flask import Flask, request, jsonify, render_template, redirect, url_for
 
 from config import (
     DEBUG, SECRET_KEY, SQLALCHEMY_DATABASE_URI, SQLALCHEMY_TRACK_MODIFICATIONS,
-    WEBHOOK_VERIFY_TOKEN, FIXED_PAYMENT_AMOUNT, CURRENCY
+    WHATSAPP_APP_SECRET, WEBHOOK_VERIFY_TOKEN, FIXED_PAYMENT_AMOUNT, CURRENCY
 )
 
 # Import models and services
@@ -68,28 +70,34 @@ def webhook():
                 return jsonify({"status": "error", "message": "Verification failed"}), 403
     
     elif request.method == 'POST':
-        # Handle incoming webhook data
-        data = request.get_json()
-        logger.info(f"Received webhook data: {data}")
-        
+        if not WHATSAPP_APP_SECRET:
+            return jsonify({"status": "error", "message": "Webhook unavailable"}), 503
+
+        signature = request.headers.get('X-Hub-Signature-256', '')
+        if len(signature) != 71 or not signature.startswith('sha256='):
+            return jsonify({"status": "error", "message": "Invalid webhook signature"}), 403
+        raw_body = request.get_data()
+        digest = hmac.digest(WHATSAPP_APP_SECRET.encode(), raw_body, 'sha256').hex()
+        if not hmac.compare_digest(signature.encode(), b'sha256=' + digest.encode()):
+            return jsonify({"status": "error", "message": "Invalid webhook signature"}), 403
+
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return jsonify({"status": "error", "message": "Invalid webhook payload"}), 400
+
         try:
-            # Process WhatsApp messages
-            if 'entry' in data and data.get('object') == 'whatsapp_business_account':
-                for entry in data['entry']:
-                    if 'changes' in entry:
-                        for change in entry['changes']:
-                            if change.get('field') == 'messages':
-                                if 'value' in change and 'messages' in change['value']:
-                                    for message in change['value']['messages']:
-                                        # Process each message
-                                        process_message(message, change['value'])
-            
+            if data.get('object') == 'whatsapp_business_account':
+                for entry in data.get('entry', []):
+                    for change in entry.get('changes', []):
+                        if change.get('field') == 'messages':
+                            value = change.get('value', {})
+                            for message in value.get('messages', []):
+                                process_message(message, value)
             return jsonify({"status": "success"})
-            
-        except Exception as e:
-            logger.error(f"Error processing webhook: {e}")
-            return jsonify({"status": "error", "message": str(e)}), 500
-    
+        except Exception:
+            logger.error("Unable to process WhatsApp webhook")
+            return jsonify({"status": "error", "message": "Unable to process webhook"}), 500
+
     return jsonify({"status": "error", "message": "Method not allowed"}), 405
 
 def process_message(message, value):
@@ -98,9 +106,7 @@ def process_message(message, value):
         # Extract message details
         phone_number = value['contacts'][0]['wa_id']
         message_body = message['text']['body'].strip()
-        
-        logger.info(f"Received message from {phone_number}: {message_body}")
-        
+
         # Get or create user session
         user_session = UserSession.get_or_create(phone_number)
         
@@ -437,47 +443,62 @@ def process_payment(session, message):
             "Please type 'PROCEED' to continue with the payment or 'MENU' to return to the main menu."
         )
 
+def payment_details_match(transaction, verification):
+    currency = verification.get('currency')
+    if (verification.get('tx_ref') != transaction.reference
+            or not isinstance(currency, str)
+            or currency.upper() != transaction.currency.upper()):
+        return False
+    try:
+        amount = Decimal(str(verification.get('amount')))
+        return amount.is_finite() and amount > 0 and amount == Decimal(str(transaction.amount))
+    except InvalidOperation:
+        return False
+
+
 @app.route('/payment/callback', methods=['GET'])
 def payment_callback():
-    """Handle payment callback from Flutterwave"""
+    """Confirm only verified Flutterwave payments that match the saved transaction."""
+    tx_ref = request.args.get('tx_ref')
+    transaction_id = request.args.get('transaction_id', '')
+
     try:
-        status = request.args.get('status')
-        tx_ref = request.args.get('tx_ref')
-        transaction_id = request.args.get('transaction_id')
-        
-        logger.info(f"Payment callback received: status={status}, tx_ref={tx_ref}, transaction_id={transaction_id}")
-        
-        if status and tx_ref:
-            # Find the transaction
-            transaction = Transaction.query.filter_by(reference=tx_ref).first()
-            
-            if transaction:
-                # Verify transaction with Flutterwave to ensure it's legitimate
-                if transaction_id:
-                    verification = flutterwave_service.verify_transaction(transaction_id)
-                    if verification['success']:
-                        # Update transaction status
-                        transaction.status = verification['status']
-                        db.session.commit()
-                        
-                        # Send confirmation on WhatsApp if successful
-                        if verification['status'] == 'successful':
-                            whatsapp_service.send_payment_confirmation(
-                                recipient_phone=transaction.phone_number,
-                                reference=transaction.reference,
-                                amount=transaction.amount,
-                                currency=transaction.currency
-                            )
-                
-                # Return a simple thank you page
-                return render_template('payment_complete.html', status=status)
-            
-        # If something is wrong, return generic message
-        return render_template('payment_error.html')
-        
-    except Exception as e:
-        logger.error(f"Error handling payment callback: {e}")
-        return render_template('payment_error.html')
+        transaction = Transaction.query.filter_by(reference=tx_ref).first() if tx_ref else None
+        if transaction is None:
+            return render_template('payment_error.html'), 400
+
+        if not transaction_id and request.args.get('status') in ('failed', 'cancelled', 'canceled'):
+            return render_template('payment_complete.html', status='cancelled')
+        if not transaction_id.isascii() or not transaction_id.isdecimal():
+            return render_template('payment_error.html'), 400
+
+        verification = flutterwave_service.verify_transaction(transaction_id)
+        if verification.get('success') is not True:
+            return render_template('payment_error.html'), 502
+
+        status = verification.get('status')
+        if (status not in ('successful', 'pending', 'failed', 'cancelled', 'canceled')
+                or not payment_details_match(transaction, verification)):
+            return render_template('payment_error.html'), 400
+
+        updated = Transaction.query.filter(
+            Transaction.id == transaction.id,
+            Transaction.status.is_distinct_from('successful'),
+        ).update({'status': status})
+        db.session.commit()
+
+        if updated and status == 'successful':
+            whatsapp_service.send_payment_confirmation(
+                recipient_phone=transaction.phone_number,
+                reference=transaction.reference,
+                amount=transaction.amount,
+                currency=transaction.currency
+            )
+        return render_template('payment_complete.html', status=status)
+    except Exception:
+        db.session.rollback()
+        logger.error("Unable to verify payment callback")
+        return render_template('payment_error.html'), 500
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=int(os.environ.get('PORT', 5000)))

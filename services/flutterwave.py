@@ -1,4 +1,5 @@
 import requests
+from decimal import Decimal
 import json
 import logging
 import uuid
@@ -126,7 +127,7 @@ class FlutterwaveService:
         try:
             response = requests.get(url, headers=headers, timeout=15)
             response.raise_for_status()
-            result = response.json()
+            result = response.json(parse_float=Decimal)
             
             if result.get('status') == 'success':
                 transaction_data = result.get('data', {})

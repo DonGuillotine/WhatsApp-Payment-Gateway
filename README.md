@@ -99,6 +99,8 @@ cp .env.example .env
 2. Set the following environment variables in `.env`:
 
 - `SECRET_KEY` (required). Generate your own with `python -c "import secrets; print(secrets.token_hex(32))"` and add it to `.env` or your deployment environment.
+- `WHATSAPP_APP_SECRET` (required to receive webhook events). Use the App Secret from your Meta app settings.
+- `WEBHOOK_VERIFY_TOKEN`. Use the separate token you chose when setting up the WhatsApp webhook.
 - `WHATSAPP_API_KEY`
 - `PAYMENT_PROVIDER_API_KEY`
 - `DB_URI`
