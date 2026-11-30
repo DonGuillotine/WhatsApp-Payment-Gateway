@@ -6,7 +6,9 @@ load_dotenv()
 
 # Flask configuration
 DEBUG = os.getenv('FLASK_DEBUG', 'False') == '1'
-SECRET_KEY = os.getenv('SECRET_KEY', 'meow-meow-nigga')
+SECRET_KEY = os.getenv('SECRET_KEY')
+if not SECRET_KEY or not SECRET_KEY.strip():
+    raise RuntimeError('Set SECRET_KEY in the environment or .env before starting the app.')
 
 # Database configuration
 SQLALCHEMY_DATABASE_URI = os.getenv('DATABASE_URL', 'sqlite:///transactions.db')
