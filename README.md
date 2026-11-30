@@ -1,158 +1,43 @@
-# WhatsApp Payment Gateway
+# WhatsApp Payment Gateway Demo
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
-![Status](https://img.shields.io/badge/status-active-brightgreen.svg)
 
-A robust payment gateway integration for WhatsApp, enabling users to send, receive, and manage transactions directly from WhatsApp chats.
+An independent portfolio demo of a tax help and payment bot for WhatsApp. Use sample tax details and Flutterwave sandbox payments only.
 
-## Table of Contents
+## What the demo shows
 
-- [Overview](#overview)
-- [Features](#features)
-- [Architecture](#architecture)
-- [Getting Started](#getting-started)
-  - [Prerequisites](#prerequisites)
-  - [Installation](#installation)
-  - [Configuration](#configuration)
-  - [Running the App](#running-the-app)
-- [Usage](#usage)
-  - [Sending Payments](#sending-payments)
-  - [Receiving Payments](#receiving-payments)
-  - [Transaction History](#transaction-history)
-- [Security](#security)
-- [API Reference](#api-reference)
-- [Contributing](#contributing)
-- [License](#license)
-- [Contact](#contact)
+- A WhatsApp menu with tax FAQs and a Tax Identification Number (TIN) check that uses sample records.
+- A fixed-amount checkout hosted by Flutterwave, with a WhatsApp message after the demo payment is confirmed.
+- A Flask backend that checks Meta's webhook signatures and verifies payment details with Flutterwave before confirming a payment.
 
----
+## Run the demo
 
-## Overview
-
-**WhatsApp Payment Gateway** allows smooth financial transactions within WhatsApp conversations. It is designed for businesses and individuals who want to automate payments, invoices, and receipts in a secure, easy-to-use manner.
-
-## Features
-
-- **Send payments** to WhatsApp contacts.
-- **Receive payments** from anyone on WhatsApp.
-- **Transaction notifications** in real time.
-- **Secure authentication** & data encryption.
-- **Multi-currency support**.
-- **Integration with popular payment providers** (e.g., Stripe, PayPal).
-- **Customizable APIs** for advanced use cases.
-- **Rich transaction history dashboard**.
-
-## Architecture
-
-The project typically includes:
-- **Backend service** (Node.js/Python/Java) for payment processing.
-- **WhatsApp Bot** (using WhatsApp Business API or Twilio).
-- **Frontend dashboard** (optional, for admins).
-- **Database** for transaction and user data.
-- **Webhooks** for payment event handling.
-
-```
-WhatsApp
-   |
-[User]
-   |
-[WhatsApp Bot/API] <--> [Backend Service] <--> [Payment Provider]
-   |
-[Database] <--> [Admin Dashboard]
-```
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js >= 18.x (or Python 3.10+, as per implementation)
-- npm/yarn (for Node.js)
-- WhatsApp Business API credentials or Twilio account
-- Payment provider API keys (Stripe, PayPal, etc.)
-- MongoDB/PostgreSQL/MySQL (as per backend setup)
-
-### Installation
-
-Clone the repository:
+Clone the repo and install the Python packages.
 
 ```bash
 git clone https://github.com/DonGuillotine/WhatsApp-Payment-Gateway.git
 cd WhatsApp-Payment-Gateway
+python -m pip install -r requirements.txt
 ```
 
-Install dependencies:
+Copy `.env.example` to `.env` and add the variables below. Keep real credentials in your environment or local `.env` file.
 
-```bash
-npm install
-# or
-yarn install
-```
+- `SECRET_KEY`. Generate a Flask key with `python -c "import secrets; print(secrets.token_hex(32))"`.
+- `WHATSAPP_APP_SECRET`. Use the App Secret from your Meta test app to check incoming event signatures.
+- `WEBHOOK_VERIFY_TOKEN`. Use the separate token you chose when setting up the webhook in Meta.
+- `WHATSAPP_TOKEN_PART1`, `WHATSAPP_TOKEN_PART2`, and `WHATSAPP_PHONE_ID`. Use your WhatsApp test access token and test phone number ID. You can put the whole token in `WHATSAPP_TOKEN_PART1` and leave `WHATSAPP_TOKEN_PART2` empty.
+- `FLUTTERWAVE_PUBLIC_KEY` and `FLUTTERWAVE_SECRET_KEY`. Use sandbox keys.
+- `FLUTTERWAVE_REDIRECT_URL`. Point Flutterwave to your app's `/payment/callback` URL.
 
-### Configuration
+Run `python app.py`. Configure Meta to send webhook events to your app's `/webhook` URL. The app uses SQLite by default.
 
-1. Copy the example configuration file and fill in your credentials:
+## Try the demo
 
-```bash
-cp .env.example .env
-```
+1. Say `hello` to open the demo menu.
+2. Choose `B` to check a sample TIN or `L` to read the tax FAQs.
+3. Choose `H` and type `PROCEED` to open the demo checkout. Use Flutterwave test payment details.
 
-2. Set the following environment variables in `.env`:
-
-- `SECRET_KEY` (required). Generate your own with `python -c "import secrets; print(secrets.token_hex(32))"` and add it to `.env` or your deployment environment.
-- `WHATSAPP_APP_SECRET` (required to receive webhook events). Use the App Secret from your Meta app settings.
-- `WEBHOOK_VERIFY_TOKEN`. Use the separate token you chose when setting up the WhatsApp webhook.
-- `WHATSAPP_API_KEY`
-- `PAYMENT_PROVIDER_API_KEY`
-- `DB_URI`
-- `ADMIN_EMAIL`
-- ...and others as needed.
-
-### Running the App
-
-Start the backend server:
-
-```bash
-npm start
-# or for development
-npm run dev
-```
-
-## Usage
-
-### Sending Payments
-
-- Open WhatsApp and start a chat with the bot.
-- Use the command: `!pay +1234567890 50 USD`
-- Bot will reply with a payment link or confirmation.
-
-### Receiving Payments
-
-- Share your payment link via WhatsApp.
-- Incoming payments trigger notifications and receipts.
-
-### Transaction History
-
-- Use the dashboard or WhatsApp command: `!history`
-- View a summary of sent and received payments.
-
-## Security
-
-- All communication is encrypted (HTTPS/TLS).
-- Payment provider tokens are securely stored.
-- User authentication via WhatsApp phone numbers.
-- Optionally supports 2FA and OTP.
-
-## API Reference
-
-See [`docs/API.md`](docs/API.md) for full API documentation.
-
-Basic endpoints:
-
-| Endpoint           | Method | Description                    |
-|--------------------|--------|--------------------------------|
-| `/api/pay`         | POST   | Initiate a payment             |
-| `/api/history`     | GET    | Get transaction history        |
-| `/api/webhook`     | POST   | Receive payment events         |
+For actual tax services, use the relevant government portal.
 
 ## Contributing
 
@@ -163,8 +48,6 @@ Contributions and suggestions are welcome!
 3. Commit your changes (`git commit -am 'Add awesome feature'`)
 4. Push to the branch (`git push origin feature/awesome-feature`)
 5. Open a Pull Request
-
-See [`CONTRIBUTING.md`](CONTRIBUTING.md) for more details.
 
 ## License
 

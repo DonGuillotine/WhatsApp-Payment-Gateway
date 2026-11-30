@@ -32,5 +32,5 @@ CURRENCY = os.getenv('CURRENCY', 'NGN')
 APP_URL = os.getenv('APP_URL')
 
 # Payment description
-PAYMENT_DESCRIPTION = "FIRS Tax Payment"
-PAYMENT_TITLE = "FIRS WhatsApp Payment"
+PAYMENT_DESCRIPTION = "Portfolio demo checkout. Use sandbox payment details only."
+PAYMENT_TITLE = "WhatsApp Payment Gateway Demo"

@@ -48,7 +48,7 @@ def index():
     """Home page route"""
     return jsonify({
         "status": "running",
-        "service": "FIRS TaxAssist WhatsApp Service",
+        "service": "WhatsApp Payment Gateway Demo",
         "version": "1.0.0"
     })
 
@@ -148,7 +148,7 @@ def process_main_menu(session, message):
             # Request TIN
             whatsapp_service.send_message(
                 phone_number,
-                "To request a Tax Identification Number (TIN), please provide the following information:\n\n"
+                "For this sample Tax Identification Number (TIN) request, use made-up details only:\n\n"
                 "1. Full Name\n"
                 "2. Business Name (if applicable)\n"
                 "3. Address\n"
@@ -162,7 +162,7 @@ def process_main_menu(session, message):
             # TIN Verification
             whatsapp_service.send_message(
                 phone_number,
-                "Please input your Tax Identification Number (TIN) for verification."
+                "Enter a sample Tax Identification Number (TIN) from the demo."
             )
             session.update_state('TIN_VERIFICATION')
             
@@ -174,7 +174,7 @@ def process_main_menu(session, message):
                 "1. Have an active TIN\n"
                 "2. Register on the TaxPro Max portal\n"
                 "3. Apply for e-Invoicing access\n\n"
-                "Would you like to proceed with e-Invoicing registration? (Yes/No)"
+                "Would you like to see how e-Invoicing registration works? (Yes/No)"
             )
             session.update_state('E_INVOICING')
             
@@ -195,7 +195,7 @@ def process_main_menu(session, message):
             # File Your Taxes
             whatsapp_service.send_message(
                 phone_number,
-                "To file your taxes, please use our TaxPro Max portal at https://taxpromax.firs.gov.ng\n\n"
+                "For tax filing, visit the TaxPro Max portal at https://taxpromax.firs.gov.ng\n\n"
                 "Would you like information on how to file specific types of taxes? (Yes/No)"
             )
             session.update_state('FILE_TAXES')
@@ -204,7 +204,7 @@ def process_main_menu(session, message):
             # Verify Receipt
             whatsapp_service.send_message(
                 phone_number,
-                "Please provide your payment receipt number to verify."
+                "Enter a sample receipt number for this demo."
             )
             session.update_state('VERIFY_RECEIPT')
             
@@ -226,10 +226,10 @@ def process_main_menu(session, message):
             # Make Payment
             whatsapp_service.send_message(
                 phone_number,
-                "You've selected to make a payment to FIRS.\n\n"
-                "For this MVP, we'll process a fixed payment amount of ₦" + 
+                "This is a demo payment. Use Flutterwave test payment details only.\n\n"
+                "The fixed demo amount is ₦" + 
                 str(FIXED_PAYMENT_AMOUNT) + ".\n\n"
-                "Type 'PROCEED' to continue with the payment or 'MENU' to return to the main menu."
+                "Type 'PROCEED' to open the demo checkout or 'MENU' to go back."
             )
             session.update_state('PAYMENT')
             
@@ -237,7 +237,7 @@ def process_main_menu(session, message):
             # Check Payment Status
             whatsapp_service.send_message(
                 phone_number,
-                "Please provide your payment reference number to check status."
+                "Enter the reference number from your demo payment."
             )
             session.update_state('PAYMENT_STATUS')
             
@@ -252,7 +252,7 @@ def process_main_menu(session, message):
                 "*Head Office*:\n"
                 "Revenue House, Plot 522, Sokode Crescent,\n"
                 "Zone 5, Wuse, Abuja, Nigeria.\n\n"
-                "You can also reach us on social media:\n"
+                "FIRS social media:\n"
                 "Twitter: @firsNigeria\n"
                 "Facebook: @firsNigeria"
             )
@@ -314,7 +314,7 @@ def process_tin_verification(session, message):
         # TIN exists, show details
         details = verification_result['details']
         response = (
-            f"✅ *TIN Verification Successful*\n\n"
+            f"✅ *Sample TIN Match*\n\n"
             f"*TIN*: {tin}\n"
             f"*Name*: {details['name']}\n"
             f"*Status*: {details['status']}\n"
@@ -327,9 +327,7 @@ def process_tin_verification(session, message):
         # TIN is valid format but not found
         whatsapp_service.send_message(
             phone_number,
-            "Please hold on whilst we verify... \n\n"
-            "We couldn't find this TIN in our records. Please check the number and try again, "
-            "or contact our support team for assistance.\n\n"
+            "This TIN isn't in the demo records. Try another sample TIN.\n\n"
             "Type 'MENU' to return to the main menu."
         )
 
@@ -418,7 +416,7 @@ def process_payment(session, message):
             # Add follow-up message
             whatsapp_service.send_message(
                 phone_number,
-                "After completing the payment, you can check its status by selecting 'I. Check Payment Status' "
+                "After trying the demo checkout, select 'I. Check a Demo Payment Status' "
                 "from the main menu.\n\n"
                 "Type 'MENU' to return to the main menu."
             )
@@ -429,7 +427,7 @@ def process_payment(session, message):
             # Send error message
             whatsapp_service.send_message(
                 phone_number,
-                "Sorry, we couldn't create a payment link at this time. Please try again later.\n\n"
+                "Sorry, we couldn't create a demo payment link. Please try again later.\n\n"
                 "Type 'MENU' to return to the main menu."
             )
             transaction.status = 'FAILED'
@@ -440,7 +438,7 @@ def process_payment(session, message):
         # Invalid response
         whatsapp_service.send_message(
             phone_number,
-            "Please type 'PROCEED' to continue with the payment or 'MENU' to return to the main menu."
+            "Type 'PROCEED' to open the demo checkout, or 'MENU' to return to the main menu."
         )
 
 def payment_details_match(transaction, verification):
